@@ -52,4 +52,5 @@ BenchmarkClock/time.Now()-8          	20795817	        57.93 ns/op
 | %y      | year without century as a decimal number [00-99]                                        |
 | %Z      | time zone name                                                                          |
 | %z      | time zone offset from UTC                                                               |
+| %:z     | same as %z but displays a colon inside                                                  |
 | %%      | symbol '%'                                                                              |

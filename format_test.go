@@ -58,6 +58,23 @@ var (
 		{key: "complex/c", format: "%c", expect: "Mon Jan  2 22:04:05 2006", time: t0},
 		{key: "complex/D", format: "%D", expect: "04/19/97", time: t97},
 		{key: "complex/F", format: "%F", expect: "1997-04-19", time: t97},
+		{key: "timezone offset", format: "%z", expect: "Z", time: t0},
+		{key: "timezone offset (colon)", format: "%:z", expect: "Z", time: t0},
+		{key: "timezone offset mixed", format: "%z|%:z", expect: "Z|Z", time: t0},
+		{key: "percent before colon", format: "%%:z", expect: "%:z", time: t97},
+		{key: "unexpected eof (colon)", format: "%:", err: ErrBadUnit},
+		{key: "bad unit (colon)", format: "%:x", err: ErrBadUnit},
+		{key: "bad unit (colon, zone name)", format: "%:Z", err: ErrBadUnit},
+	}
+
+	stagesRFC3339cz = []stageRFC3339{
+		{time.Date(2008, 9, 17, 20, 4, 26, 0, time.UTC), "2008-09-17T20:04:26Z"},
+		{time.Date(1994, 9, 17, 20, 4, 26, 0, time.FixedZone("EST", -18000)), "1994-09-17T20:04:26-05:00"},
+		{time.Date(2000, 12, 26, 1, 15, 6, 0, time.FixedZone("OTO", 15600)), "2000-12-26T01:15:06+04:20"},
+		{time.Date(2026, 11, 21, 4, 30, 0, 0, time.FixedZone("IST", 19800)), "2026-11-21T04:30:00+05:30"},
+		{time.Date(2026, 11, 21, 19, 0, 0, 0, time.FixedZone("NST", -12600)), "2026-11-21T19:00:00-03:30"},
+		{time.Date(2026, 11, 21, 12, 15, 0, 0, time.FixedZone("CHAST", 45900)), "2026-11-21T12:15:00+12:45"},
+		{time.Date(2026, 11, 21, 23, 59, 59, 0, time.FixedZone("NPT", -1800)), "2026-11-21T23:59:59-00:30"},
 	}
 
 	stagesRFC3339 = []stageRFC3339{
@@ -79,6 +96,8 @@ var (
 		{key: "RFC1123", format: RFC1123, expect: "Thu, 05 Feb 2009 08:00:57 MSK", time: tNative},
 		{key: "RFC1123Z", format: RFC1123Z, expect: "Thu, 05 Feb 2009 08:00:57 +0300", time: tNative},
 		{key: "RFC3339", format: RFC3339, expect: "2009-02-05T08:00:57+0300", time: tNative},
+		{key: "RFC3339cz", format: RFC3339cz, expect: "2009-02-05T08:00:57+03:00", time: tNative},
+		{key: "DateOnly", format: DateOnly, expect: "2009-02-05", time: tNative},
 		{key: "RFC3339Nano", format: RFC3339Nano, expect: "2009-02-05T08:00:57.0123456+0300", time: tNative},
 		{key: "Kitchen", format: Kitchen, expect: "8:00AM", time: tNative},
 		{key: "Stamp", format: Stamp, expect: "Feb  5 08:00:57", time: tNative},
@@ -110,6 +129,27 @@ func TestFormatRFC3339(t *testing.T) {
 		r, _ := FormatString(RFC3339, stage.time)
 		if r != stage.expect {
 			t.Errorf("format RFC3339 mismatch: '%s' vs '%s'", r, stage.expect)
+		}
+	}
+}
+
+func TestFormatRFC3339cz(t *testing.T) {
+	for _, stage := range stagesRFC3339cz {
+		r, err := FormatString(RFC3339cz, stage.time)
+		if err != nil {
+			t.Errorf("format RFC3339 colon error: '%s'", err.Error())
+			continue
+		}
+		if r != stage.expect {
+			t.Errorf("format RFC3339 colon mismatch: '%s' vs '%s'", r, stage.expect)
+		}
+		parsed, perr := time.Parse(time.RFC3339, r)
+		if perr != nil {
+			t.Errorf("parse '%s' as RFC3339: %s", r, perr.Error())
+			continue
+		}
+		if !parsed.Equal(stage.time) {
+			t.Errorf("parsed mismatch: '%s' vs '%s'", parsed.Format(RFC3339cz), stage.expect)
 		}
 	}
 }

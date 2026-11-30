@@ -10,6 +10,7 @@ import (
 
 const (
 	Layout      = "%m/%d %H:%M:%S%p '%y %z"
+	DateOnly    = "%Y-%m-%d"
 	ANSIC       = "%a %b %e %H:%M:%S %Y"
 	UnixDate    = "%a %b %e %H:%M:%S %Z %Y"
 	RubyDate    = "%a %b %d %H:%M:%S %z %Y"
@@ -20,6 +21,7 @@ const (
 	RFC1123Z    = "%a, %d %b %Y %H:%M:%S %z"
 	RFC3339     = "%Y-%m-%dT%H:%M:%S%z"
 	RFC3339Nano = "%Y-%m-%dT%H:%M:%S.%n%z"
+	RFC3339cz   = "%Y-%m-%dT%H:%M:%S%:z"
 	Kitchen     = "%L:%M%p"
 	Stamp       = "%b %e %H:%M:%S"
 	StampMilli  = "%b %e %H:%M:%S.%i"
@@ -113,7 +115,8 @@ func appendFmt(buf []byte, format string, t time.Time) ([]byte, error) {
 		if p-1 >= off {
 			buf = append(buf, format[off:p]...)
 		}
-		switch format[p+1] {
+		delta := 2
+		switch c := format[p+1]; c {
 		case '%':
 			buf = append(buf, '%')
 		// year
@@ -256,7 +259,16 @@ func appendFmt(buf []byte, format string, t time.Time) ([]byte, error) {
 		case 'x':
 			buf, _ = appendFmt(buf, "%m/%d/%y", t)
 		// timezones
-		case 'z':
+		case 'z', ':':
+			var colon bool
+			if c == ':' {
+				if p+2 < len(format) && format[p+2] == 'z' {
+					delta = 3
+					colon = true
+				} else {
+					return buf, ErrBadUnit
+				}
+			}
 			_, offset := t.Zone()
 			if offset == 0 {
 				buf = append(buf, 'Z')
@@ -268,14 +280,16 @@ func appendFmt(buf []byte, format string, t time.Time) ([]byte, error) {
 					buf = append(buf, '+')
 				}
 				buf = appendInt(buf, offset/3600, 2, '0')
-				// buf = append(buf, ':')
+				if colon {
+					buf = append(buf, ':')
+				}
 				buf = appendInt(buf, offset/60%60, 2, '0')
 			}
 		case 'Z':
 			zone, _ := t.Zone()
 			buf = append(buf, zone...)
 		}
-		off = p + 2
+		off = p + delta
 	}
 }
 
